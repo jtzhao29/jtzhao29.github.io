@@ -71,8 +71,3 @@ I am interested in decomposing reasoning failures into interpretable stages such
 ## Education
 
 **BSc in Physics**, Zhiyuan Honor College, Shanghai Jiao Tong University, expected 2027.
-
-<span id="contact"></span>
-## Contact
-
-I am happy to discuss interesting problems in reinforcement learning, verifiable AI, multimodal reasoning, and AI for science. The best way to reach me is [email](mailto:zhaojiatong@sjtu.edu.cn). You can also find my work on [GitHub](https://github.com/jtzhao29) and [OpenReview](https://openreview.net/profile?id=%7EJiatong_Zhao1).
