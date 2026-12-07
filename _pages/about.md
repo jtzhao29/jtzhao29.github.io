@@ -10,7 +10,16 @@ I am a physics undergraduate at Zhiyuan College, Shanghai Jiao Tong University, 
 
 Coming from physics, I want to develop my own **understanding** of how models learn and use it to improve how we train them. For me, this means starting from interesting observations, forming hypotheses, and testing them through experiments. I especially cherish **discussions** with friends: sharing unfinished ideas, questioning each other, and finding insights we might have missed on our own. As AI advances, this joy of thinking together remains one of the things I value most about being human.
 
-My target is doing research for fun. My current interests lie in model architecture and LLM pre-training, particularly how architectural choices shape information flow, training dynamics, and efficiency. Recently, I have been exploring multi-stream architectures and mixture-of-experts. I have previously explored RL training for reasoning and its stability. 
+My target is doing research for fun. My current interests lie in model architecture and LLM pre-training, particularly how architectural choices shape information flow, training dynamics, and efficiency. Some questions I have been exploring include:
+
+- How should multiple residual streams interact, and what kinds of interactions are actually useful?
+
+- Can sharing experts across groups improve MoE efficiency while preserving expert specialization?
+
+Previously, I'm explored questions below:
+
+- How to make large scale LLM RL training more stable, especially for MoE RL training.
+- How to make our vlm understand physics in video?
 
 <!-- I am currently a research intern at [THU C3I](https://c3i.ee.tsinghua.edu.cn/), supervised by [Ning Ding](https://www.stingning.cn/). Previously, I worked with [Jie Fu](https://bigaidream.github.io/) at Shanghai AI Lab and with [Junchi Yan](https://thinklab.sjtu.edu.cn/) and [Renqiu Xia](https://scholar.google.com/citations?user=E520fqQAAAAJ&hl=zh-CN) at Shanghai Jiao Tong University. -->
 
