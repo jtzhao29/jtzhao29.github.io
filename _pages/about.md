@@ -30,19 +30,23 @@ Previously, I'm explored questions below:
 </div> -->
 
 <span id="research"></span>
-## Research Agenda
+## Research Experience
 
-### Feedback-based learning for reasoning
+### Expert routing and training stability in MoE reinforcement learning
 
-I am interested in when and why reinforcement learning improves reasoning beyond imitation, especially under weak supervision, sparse feedback, and long-horizon exploration. I care about practical failure modes such as instability, reward hacking, and train-inference mismatch.
+*Dec 2025 &ndash; Mar 2026*
 
-### Verifiable and self-evolving AI systems
+When Qwen3-30B-A3B generates a rollout, does it route each token to the same experts when it sees that token again during training? I ran RL experiments and built token-level diagnostics to investigate this mismatch. I compared policy probabilities and entropy across rollout and training, then examined router confidence and gradient norms alongside differences between the two policies.
 
-I study how models can interact with formal or programmatic verifiers, generate tasks for themselves, and use curriculum or self-play mechanisms to create scalable supervision. The broader goal is to move from externally curated data toward systems that can propose, solve, and verify increasingly challenging problems.
+In related open-source work, I fixed a bug in SGLang that dropped the prompt's expert IDs when separate workers handled prefill and decoding. The fix combines the two workers' routing traces so a trainer can replay the expert choices for both prompt and generated tokens. [Merged SGLang PR #53355](https://github.com/sgl-project/sglang/pull/53355) &middot; [Technical write-up]({% link _blog/en/sglang-prompt-expert-ids.md %})
 
-### Hierarchical evaluation of multimodal reasoning
+**Co4ICF** &middot; *Sep 2025 &ndash; Feb 2026*
 
-I am interested in decomposing reasoning failures into interpretable stages such as perception, planning, theorem application, and self-reflection. This motivates my work on GeoBench, a structured testbed for multimodal geometry reasoning.
+I led a project combining physics-informed surrogate modeling and reinforcement learning for inertial confinement fusion.
+
+**GeoBench** &middot; *Mar &ndash; May 2025*
+
+I helped develop a geometry benchmark that distinguishes errors in visual perception, planning, theorem application, and backtracking.
 
 <span id="projects"></span>
 ## Selected Work
