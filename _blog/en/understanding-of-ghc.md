@@ -4,12 +4,14 @@ lang: en
 translation_url: /blog/zh/understanding-of-ghc/
 date: 2026-12-06
 title: "Understanding GHC"
-excerpt: "What changes when each group in a Transformer layer can read and write its own residual update? A derivation connects GHC to the cardinality dimension of ResNeXt."
+excerpt: "A residual-update perspective on how groups read and write in GHC, and how this relates to cardinality in ResNeXt."
 ---
 
 > This strategy exposes a new dimension, which we call “cardinality” (the size of the set of transformations), as an essential factor in addition to the dimensions of depth and width. — [Xie et al., ResNeXt](https://arxiv.org/abs/1611.05431)
 
-Grouped Hyper-Connections (GHC) starts from a simple observation. Although mHC maintains several hidden-state streams, the transformation <span markdown="0">\(f_t\)</span> reads just one mixture of them. Its read matrix <span markdown="0">\(H_t^{\mathrm{pre}}\in\mathbb{R}^{1\times n}\)</span> combines <span markdown="0">\(n\)</span> streams into a single <span markdown="0">\(c\)</span>-dimensional input, and its write matrix <span markdown="0">\(H_t^{\mathrm{post}}\in\mathbb{R}^{n\times 1}\)</span> distributes a single residual update across those streams. GHC gives the computation <span markdown="0">\(r\)</span> inputs instead. What does this change about the way one layer uses the work of another? [GHC paper](https://arxiv.org/abs/2611.31350)
+In this post I present my understanding of [Grouped Hyper-Connections (GHC)](https://arxiv.org/abs/2611.31350).
+
+GHC starts from the observation that although mHC maintains multiple hidden-state streams, only one stream enters <span markdown="0">\(f\)</span>. The read matrix <span markdown="0">\(H_t^{\mathrm{pre}}\in\mathbb{R}^{1\times n}\)</span> aggregates <span markdown="0">\(n\)</span> residual streams into one <span markdown="0">\(c\)</span>-dimensional input, and the write matrix <span markdown="0">\(H_t^{\mathrm{post}}\in\mathbb{R}^{n\times 1}\)</span> writes the residual update back to those <span markdown="0">\(n\)</span> streams. GHC increases the number of streams entering the computation to <span markdown="0">\(r\)</span>. I find this a direct and elegant improvement. I also think its implications go further and deserve a closer look.
 
 ## A residual-update view
 
@@ -23,19 +25,23 @@ and write <span markdown="0">\(y_t=f_t(x_{t-1})\)</span> for the update at layer
 
 $$y_{t+1}=f_{t+1}(y_0+y_1+\cdots+y_t)$$
 
-Every previous update enters <span markdown="0">\(f_{t+1}\)</span> with unit weight. A natural extension is to let the layer choose its weights. If we also require the weights to be nonnegative and normalized, we obtain
+Viewed in terms of <span markdown="0">\(y\)</span>, a residual connection sums <span markdown="0">\(y_0,y_1,\ldots,y_t\)</span> with equal weights and passes the result to <span markdown="0">\(f_{t+1}\)</span> to obtain <span markdown="0">\(y_{t+1}\)</span>.
+
+A natural generalization is to use a weighted sum:
 
 $$y_{t+1}=f_{t+1}\!\left(\sum_{s=0}^{t}a_{t+1,s}y_s\right)\qquad\text{where }a_{t+1,s}\geq 0,\quad\sum_{s=0}^{t}a_{t+1,s}=1$$
 
-This view connects Attention Residuals (AttnRes) and mHC. AttnRes assigns attention weights to earlier updates, while in mHC the effective weights arise from the residual read, transport, and write operations. I find the change of variables useful more generally. The transformations <span markdown="0">\(f_t\)</span> determine what each layer can represent, and writing the recurrence in terms of their outputs makes explicit which information each transformation receives. This is the perspective I will use for GHC.
+This also gives us a way to understand mHC and Attention Residuals (AttnRes).
+
+The derivation has a broader significance. The inputs and outputs of <span markdown="0">\(f\)</span> matter because the transformation itself determines the model's representational capacity. I therefore regard the expression above, written in terms of <span markdown="0">\(y\)</span>, as a more fundamental way to understand residual connections. I use this residual-update perspective to derive the corresponding expression for GHC.
 
 ## GHC in terms of residual updates
 
-GHC partitions the attention heads or the intermediate channels of an FFN into <span markdown="0">\(r\)</span> computational groups. Each group reads a <span markdown="0">\(c\)</span>-dimensional vector from the residual streams and produces a <span markdown="0">\(c\)</span>-dimensional output. The widths along the computational branch are
+In mHC, each layer maintains <span markdown="0">\(n\)</span> residual streams, but its computational branch receives a single weighted combination of those streams. GHC partitions the attention heads or the intermediate channels of an FFN into <span markdown="0">\(r\)</span> computational groups. Each group reads a <span markdown="0">\(c\)</span>-dimensional vector from the residual streams and produces a <span markdown="0">\(c\)</span>-dimensional output. The widths along the computational branch are
 
 $$nc \xrightarrow{H_l^{\mathrm{pre}}} rc \xrightarrow{W_l^{\mathrm{in}}} M_1 \xrightarrow{\Phi_l} M_2 \xrightarrow{W_l^{\mathrm{out}}} rc \xrightarrow{(H_l^{\mathrm{post}})^\top} nc.$$
 
-Here <span markdown="0">\(nc\)</span> is the total width of the <span markdown="0">\(n\)</span> residual streams, and <span markdown="0">\(rc\)</span> is the total width of the <span markdown="0">\(r\)</span> groups at their inputs and outputs. The diagram uses the paper’s transpose convention. Below, <span markdown="0">\(H_t^{\rm post}\)</span> denotes the <span markdown="0">\(n\times r\)</span> matrix that acts directly on the group outputs.
+Here <span markdown="0">\(nc\)</span> is the total width of the <span markdown="0">\(n\)</span> residual streams, and <span markdown="0">\(rc\)</span> is the total width of the <span markdown="0">\(r\)</span> groups at their inputs and outputs.
 
 How does an output at layer <span markdown="0">\(s\)</span> reach layer <span markdown="0">\(t+1\)</span>? Stack the streams at layer <span markdown="0">\(t\)</span> as the rows of <span markdown="0">\(X_t\in\mathbb R^{n\times c}\)</span> and the group inputs and outputs as the rows of <span markdown="0">\(U_t,Y_t\in\mathbb R^{r\times c}\)</span>. One layer computes
 
@@ -55,9 +61,11 @@ Suppose all streams start from the same embedding <span markdown="0">\(e\)</span
 
 $$y_{t+1,g}=f_{t+1,g}\!\left(\beta_{t+1,g}e+\sum_{s=1}^{t}\sum_{h=1}^{r}[A_{t+1,s}]_{g,h}\,y_{s,h}\right).$$
 
-The single-group case illustrates the value of this formulation. In mHC, one branch output is written to <span markdown="0">\(n\)</span> streams, carried through <span markdown="0">\(n\)</span> streams, and read back into a single input. For a given pair of layers, that entire path contributes one scalar coefficient. Once these coefficients are known, the history can be expressed directly in terms of updates. AttnRes makes this aggregation over past updates explicit.
+This is GHC from the residual-update perspective.
 
-## How cross-group connections use the parameters of earlier layers
+When <span markdown="0">\(r=1\)</span>, <span markdown="0">\(A\)</span> reduces to a single scalar. In mHC, the residual block output is mapped linearly from one stream to <span markdown="0">\(c\)</span> streams by <span markdown="0">\(H_{\mathrm{post}}\)</span>, from <span markdown="0">\(c\)</span> streams to <span markdown="0">\(c\)</span> streams by <span markdown="0">\(H_{\mathrm{res}}\)</span>, and back to one stream by <span markdown="0">\(H_{\mathrm{pre}}\)</span>. The composition can be absorbed into a scalar, removing the need to maintain multiple residual streams in this formulation. This is also how Attention Residuals operates. The example shows why the residual-update perspective is fundamental.
+
+## Cross-group interactions in GHC improve parameter utilization
 
 Consider a historical layer <span markdown="0">\(s\)</span>. For comparison, decompose the output projection of an mHC attention or FFN branch into <span markdown="0">\(r\)</span> contributions, <span markdown="0">\(y_s=\sum_{h=1}^{r}z_{s,h}\)</span>, where <span markdown="0">\(z_{s,h}\)</span> is the contribution from the parameters in group <span markdown="0">\(h\)</span>. All of these contributions share a single coefficient when a later layer reads them:
 
@@ -67,11 +75,15 @@ GHC retains the individual group outputs <span markdown="0">\(y_{s,h}\)</span>. 
 
 $$[A_{t+1,s}Y_s]_{g,:}=\sum_{h=1}^{r}[A_{t+1,s}]_{g,h}\,y_{s,h}.$$
 
-The sum runs over all source groups <span markdown="0">\(h\)</span>. Each earlier group computes its output once, and different groups in a later layer can use that output with different weights. This is the sense in which cross-group connections allow more flexible use of the features that each group’s parameters produce.
+The sum runs over <span markdown="0">\(h\)</span> from 1 to <span markdown="0">\(r\)</span>, so every group in an earlier layer can contribute to a group in a later layer.
 
-## Depth, width, and cardinality
+This is a defining feature of GHC. By allowing groups in different layers to interact, GHC makes better use of the model's parameters.
+
+## Dimensions of a neural network
 
 ResNeXt identified cardinality as an architectural dimension alongside depth and width. I see GHC as a development of this idea in the residual architecture of language models.
+
+The three dimensions describe different aspects of the architecture.
 
 - **Depth** counts the computational layers applied in sequence.
 - **Width** measures the number of channels in a representation or intermediate computation.
@@ -81,17 +93,21 @@ In ResNeXt, the residual branch aggregates several transformations of a common i
 
 $$F_t(x)=\sum_{g=1}^{r}f_{t,g}(x).$$
 
-The number of parallel transformations <span markdown="0">\(r\)</span> is the cardinality. Now return to the weighted residual-update equation:
+The number of parallel transformations <span markdown="0">\(r\)</span> is the cardinality. The key is to organize the computation into several parallel transformations.
+
+Now return to the weighted residual-update equation:
 
 $$y_{t+1}=f_{t+1}\!\left(\sum_{s=0}^{t}a_{t+1,s}y_s\right)\qquad\text{where }a_{t+1,s}\geq 0,\quad\sum_{s=0}^{t}a_{t+1,s}=1$$
 
-The index <span markdown="0">\(s\)</span> runs over depth. AttnRes makes this interaction explicit through attention over layers. In mHC, the analogous weights arise from composing stream writes, transport, and reads. The normalization in the equation above applies to the attention weights. Both architectures give later layers a way to draw selectively on computations at different depths.
+The equation captures what I see as the essence of residual connections: attention across layers, or interaction along depth. This interaction improves parameter utilization. In this sense, AttnRes and mHC introduce weighted interactions across layers, allowing the model to draw selectively on information from different depths without adding a new architectural dimension.
 
-GHC also acts along the cardinality dimension:
+The central improvement in GHC lies along the cardinality dimension:
 
 $$y_{t+1,g}=f_{t+1,g}\!\left(\beta_{t+1,g}e+\sum_{s=1}^{t}\sum_{h=1}^{r}[A_{t+1,s}]_{g,h}\,y_{s,h}\right).$$
 
-Each layer has <span markdown="0">\(r\)</span> parallel transformations, so <span markdown="0">\(r\)</span> corresponds to cardinality in the ResNeXt sense. GHC gives each transformation its own residual read and write weights. The matrix <span markdown="0">\(A_{t+1,s}\)</span> therefore distinguishes both the group that produced a historical output and the group that will use it.
+Each layer has <span markdown="0">\(r\)</span> parallel transformations, so <span markdown="0">\(r\)</span> corresponds to cardinality in the ResNeXt sense. **Cardinality is a dimension entirely orthogonal to depth and width. This is the key distinction between GHC and both mHC and Attention Residuals.**
+
+GHC also gives each transformation its own residual read and write weights. The matrix <span markdown="0">\(A_{t+1,s}\)</span> therefore distinguishes both the group that produced a historical output and the group that will use it.
 
 ## References
 
