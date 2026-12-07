@@ -96,6 +96,71 @@
   text-underline-offset: 0.18em;
 }
 
+.selected-work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 1.25rem 0 2.5rem;
+  border-top: 1px solid var(--global-border-color);
+
+  .publication-card {
+    margin: 0;
+    padding: 1.2rem 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--global-border-color);
+  }
+
+  .publication-meta {
+    margin: 0;
+    color: #224b8d;
+    letter-spacing: 0.08em;
+
+    html[data-theme="dark"] & {
+      color: #9cbeef;
+    }
+  }
+
+  h3 {
+    margin: 0.35rem 0 0.55rem;
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+
+  p {
+    margin: 0 0 0.7rem;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .publication-links {
+    margin: 0;
+    gap: 1rem;
+
+    a {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+
+      &:hover, &:focus-visible {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  @media (min-width: 48em) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .publication-card {
+      padding: 1.35rem 1.4rem 1.35rem 0;
+    }
+
+    .publication-card:nth-child(even) {
+      padding-right: 0;
+      padding-left: 1.4rem;
+      border-left: 1px solid var(--global-border-color);
+    }
+  }
+}
+
 @media screen and (max-width: 640px) {
   .experience-card {
     padding: 1rem;

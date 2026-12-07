@@ -1,4 +1,4 @@
-<div class="publication-list">
+<div class="{% if include.show_authors %}publication-list{% else %}selected-work-grid{% endif %}">
   <article class="publication-card">
     <div class="publication-meta">SIGKDD &middot; 2026</div>
     <h3>Co4ICF: Co-evolving Physics-informed Surrogate and RL-based Pulse Optimizer for Inertial Confinement Fusion</h3>
