@@ -158,6 +158,10 @@ include:
   - _pages
   - files
 exclude:
+  # Temporarily keep CV pages and downloads off the published site.
+  - _pages/cv.md
+  - _pages/cv-json.md
+  - "files/Jiatong Zhao_Resume_*.pdf"
   - "*.sublime-project"
   - "*.sublime-workspace"
   - .asset-cache
